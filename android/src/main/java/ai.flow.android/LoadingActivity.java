@@ -36,12 +36,20 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.HashMap;
 
 import ai.flow.flowy.PythonRunner;
 
 import static android.os.Build.VERSION.SDK_INT;
 
 import org.kivy.android.PythonUtil;
+
+import android.hardware.usb.UsbManager;
+import android.hardware.usb.UsbDevice;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
 
 public class LoadingActivity extends AppCompatActivity {
 
@@ -54,6 +62,9 @@ public class LoadingActivity extends AppCompatActivity {
             Manifest.permission.VIBRATE);
 
     public boolean bootComplete = false;
+
+    private static final String ACTION_USB_PERMISSION = "ai.flow.android.USB_PERMISSION";
+    private UsbManager usbManager;
 
     /** Called when the activity is first created. */
     @Override
@@ -71,6 +82,9 @@ public class LoadingActivity extends AppCompatActivity {
 
         ImageView imageView = findViewById(R.id.spinner);
         Glide.with(this).load(R.drawable.spinner).into(imageView);
+
+        usbManager = (UsbManager) getSystemService(Context.USB_SERVICE);
+        setupUsbPermissions();
 
         ensureBoot();
     }
@@ -178,10 +192,44 @@ public class LoadingActivity extends AppCompatActivity {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        unregisterReceiver(usbReceiver);
     }
 
     @Override
     public void onBackPressed() {
         return;
     }
+
+    private void setupUsbPermissions() {
+        PendingIntent permissionIntent = PendingIntent.getBroadcast(this, 0,
+            new Intent(ACTION_USB_PERMISSION), PendingIntent.FLAG_IMMUTABLE);
+
+        IntentFilter filter = new IntentFilter(ACTION_USB_PERMISSION);
+        registerReceiver(usbReceiver, filter);
+
+        // Request permission for any connected USB device
+        HashMap<String, UsbDevice> deviceList = usbManager.getDeviceList();
+        for (UsbDevice device : deviceList.values()) {
+            if (!usbManager.hasPermission(device)) {
+                usbManager.requestPermission(device, permissionIntent);
+            }
+        }
+    }
+
+    private final BroadcastReceiver usbReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            String action = intent.getAction();
+            if (ACTION_USB_PERMISSION.equals(action)) {
+                synchronized (this) {
+                    UsbDevice device = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
+                    if (intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)) {
+                        if (device != null) {
+                            // Permission granted, you can now communicate with the device
+                        }
+                    }
+                }
+            }
+        }
+    };
 }
