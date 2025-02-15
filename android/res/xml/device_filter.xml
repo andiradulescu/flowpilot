@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- OLD -->
+    <usb-device vendor-id="0xbbaa" product-id="0xddc0" />
+    <usb-device vendor-id="0xbbaa" product-id="0xddee" />
+    <usb-device vendor-id="0xbbaa" product-id="0xddcc" />
+
+    <!-- NEW -->
+    <usb-device vendor-id="0x3801" product-id="0xddc0" />
+    <usb-device vendor-id="0x3801" product-id="0xddee" />
+    <usb-device vendor-id="0x3801" product-id="0xddcc" />
+
+    <!-- DFU -->
+    <usb-device vendor-id="0x0483" product-id="0xdf11" />
+</resources>
