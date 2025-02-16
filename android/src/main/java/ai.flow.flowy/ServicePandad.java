@@ -50,6 +50,7 @@ public class ServicePandad extends Service {
                         UsbManager usbManager = (UsbManager) getSystemService(Context.USB_SERVICE);
                         UsbDeviceConnection usbDeviceConnection = usbManager.openDevice(device);
                         Log.i(TAG, "Permission granted for serial "+usbDeviceConnection.getSerial());
+                        Log.i(TAG, "File descriptor: " + usbDeviceConnection.getFileDescriptor());
                         PandaInstance pandaInstance = new PandaInstance(usbDeviceConnection.getFileDescriptor());
                         new Thread(pandaInstance).start();
                     }
@@ -73,6 +74,7 @@ public class ServicePandad extends Service {
         boolean isValidProductId = (device.getProductId() == 0xddee || device.getProductId() == 0xddcc);
 
         if (isValidVendorId && isValidProductId) {
+            Log.w(TAG, "Found Panda (VID: " + device.getVendorId() + ", PID: " + device.getProductId() + ")");
             PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 0, new Intent(ACTION_USB_PERMISSION), PendingIntent.FLAG_MUTABLE);
             ((UsbManager) context.getSystemService(Context.USB_SERVICE)).requestPermission(device, pendingIntent);
         } else {
