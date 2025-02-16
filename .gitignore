@@ -130,3 +130,6 @@ devlog.txt
 log.txt
 android/debug
 swig
+
+cache/
+flowy/.buildozer/
