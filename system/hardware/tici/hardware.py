@@ -406,7 +406,7 @@ class Tici(HardwareBase):
 
     # *** CPU config ***
 
-    # offline big cluster, leave core 4 online for boardd
+    # offline big cluster, leave core 4 online for pandad
     for i in range(5, 8):
       val = '0' if powersave_enabled else '1'
       sudo_write(val, f'/sys/devices/system/cpu/cpu{i}/online')
@@ -417,8 +417,8 @@ class Tici(HardwareBase):
 
     # *** IRQ config ***
     affine_irq(5, 565)   # kgsl-3d0
-    affine_irq(4, 740)   # xhci-hcd:usb1 goes on the boardd core
-    affine_irq(4, 1069)  # xhci-hcd:usb3 goes on the boardd core
+    affine_irq(4, 740)   # xhci-hcd:usb1 goes on the pandad core
+    affine_irq(4, 1069)  # xhci-hcd:usb3 goes on the pandad core
     for irq in range(237, 246):
       affine_irq(5, irq) # camerad
 

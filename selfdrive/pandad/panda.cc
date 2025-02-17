@@ -1,4 +1,4 @@
-#include "selfdrive/boardd/panda.h"
+#include "selfdrive/pandad/panda.h"
 
 #include <unistd.h>
 
@@ -28,7 +28,7 @@ Panda::Panda(std::string serial, uint32_t bus_offset) : bus_offset(bus_offset) {
 }
 
 Panda::Panda(int fd, uint32_t bus_offset) : bus_offset(bus_offset) {
-  
+
   handle = std::make_unique<PandaUsbHandle>(fd);
 
   hw_type = get_hw_type();

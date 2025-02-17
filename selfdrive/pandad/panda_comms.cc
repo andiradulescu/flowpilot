@@ -1,4 +1,4 @@
-#include "selfdrive/boardd/panda.h"
+#include "selfdrive/pandad/panda.h"
 
 #include <cassert>
 #include <stdexcept>
@@ -102,7 +102,7 @@ PandaUsbHandle::PandaUsbHandle(int fd) : PandaCommsHandle(fd) {
     if (ret < 0) { goto fail; }
     hw_serial = std::string((char *)desc_serial, ret).c_str();
   }
-  
+
   if (libusb_kernel_driver_active(dev_handle, 0) == 1) {
     libusb_detach_kernel_driver(dev_handle, 0);
   }

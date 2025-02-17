@@ -1,4 +1,4 @@
-#include "selfdrive/boardd/pigeon.h"
+#include "selfdrive/pandad/pigeon.h"
 
 #include <fcntl.h>
 #include <termios.h>

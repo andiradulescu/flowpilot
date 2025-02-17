@@ -5,7 +5,7 @@
 #include <atomic>
 #include <string>
 
-#include "selfdrive/boardd/panda.h"
+#include "selfdrive/pandad/panda.h"
 
 enum sos_restore_response : int {
   unknown = 0,

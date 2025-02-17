@@ -4,7 +4,7 @@
 
 #include "catch2/catch.hpp"
 #include "cereal/messaging/messaging.h"
-#include "selfdrive/boardd/panda.h"
+#include "selfdrive/pandad/panda.h"
 
 int random_int(int min, int max) {
   std::random_device dev;

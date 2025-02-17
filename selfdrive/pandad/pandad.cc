@@ -1,4 +1,4 @@
-#include "selfdrive/boardd/boardd.h"
+#include "selfdrive/pandad/pandad.h"
 
 #include <sched.h>
 #include <sys/cdefs.h>
@@ -28,14 +28,14 @@
 #include "common/util.h"
 #include "system/hardware/hw.h"
 
-#include "selfdrive/boardd/pigeon.h"
+#include "selfdrive/pandad/pigeon.h"
 
 // -- Multi-panda conventions --
 // Ordering:
 // - The internal panda will always be the first panda
 // - Consecutive pandas will be sorted based on panda type, and then serial number
 // Connecting:
-// - If a panda connection is dropped, boardd will reconnect to all pandas
+// - If a panda connection is dropped, pandad will reconnect to all pandas
 // - If a panda is added, we will only reconnect when we are offroad
 // CAN buses:
 // - Each panda will have it's block of 4 buses. E.g.: the second panda will use
@@ -135,6 +135,7 @@ bool safety_setter_thread(std::vector<Panda *> pandas) {
     }
 
     if (p.getBool("ControlsReady")) {
+      LOGW("ControlsReady is true");
       params = p.get("CarParams");
       if (params.size() > 0) break;
     }
@@ -207,7 +208,7 @@ Panda *connect(int fd, uint32_t index=0) {
 }
 
 void can_send_thread(std::vector<Panda *> pandas, bool fake_send) {
-  util::set_thread_name("boardd_can_send");
+  util::set_thread_name("pandad_can_send");
 
   AlignedBuffer aligned_buf;
   std::unique_ptr<Context> context(Context::create());
@@ -240,7 +241,7 @@ void can_send_thread(std::vector<Panda *> pandas, bool fake_send) {
 }
 
 void can_recv_thread(std::vector<Panda *> pandas) {
-  util::set_thread_name("boardd_can_recv");
+  util::set_thread_name("pandad_can_recv");
 
   // can = 8006
   PubMaster pm({"can"});
@@ -459,7 +460,7 @@ void send_peripheral_state(PubMaster *pm, Panda *panda) {
 }
 
 void panda_state_thread(PubMaster *pm, std::vector<Panda *> pandas, bool spoofing_started) {
-  util::set_thread_name("boardd_panda_state");
+  util::set_thread_name("pandad_panda_state");
 
   Params params;
   SubMaster sm({"controlsState"});
@@ -522,7 +523,7 @@ void panda_state_thread(PubMaster *pm, std::vector<Panda *> pandas, bool spoofin
 
 
 void peripheral_control_thread(Panda *panda, bool no_fan_control) {
-  util::set_thread_name("boardd_peripheral_control");
+  util::set_thread_name("pandad_peripheral_control");
 
   SubMaster sm({"deviceState", "driverCameraState"});
 
@@ -590,7 +591,7 @@ static void pigeon_publish_raw(PubMaster &pm, const std::string &dat) {
 
 void pigeon_thread(Panda *panda) {
   return; // disable pigeon, no gps
-  util::set_thread_name("boardd_pigeon");
+  util::set_thread_name("pandad_pigeon");
 
   PubMaster pm({"ubloxRaw"});
   bool ignition_last = false;
@@ -632,7 +633,7 @@ void pigeon_thread(Panda *panda) {
   }
 }
 
-void boardd_main_thread(std::vector<std::string> serials) {
+void pandad_main_thread(std::vector<std::string> serials) {
   PubMaster pm({"pandaStates", "peripheralState"});
   LOGW("attempting to connect");
 
@@ -684,11 +685,11 @@ void boardd_main_thread(std::vector<std::string> serials) {
   }
 }
 
-void boardd_main_exit() {
+void pandad_main_exit() {
   do_exit = true;
 }
 
-void boardd_main_thread(const int fd) {
+void pandad_main_thread(const int fd) {
   ignition = false;
   pigeon_active = false;
   do_exit = false;
@@ -719,7 +720,7 @@ void boardd_main_thread(const int fd) {
     threads.emplace_back(panda_state_thread, &pm, pandas, getenv("STARTED") != nullptr);
     threads.emplace_back(peripheral_control_thread, peripheral_panda, getenv("NO_FAN_CONTROL") != nullptr);
     //threads.emplace_back(pigeon_thread, peripheral_panda);
-    
+
     threads.emplace_back(can_send_thread, pandas, getenv("FAKESEND") != nullptr);
     threads.emplace_back(can_recv_thread, pandas);
 

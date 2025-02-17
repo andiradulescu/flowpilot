@@ -4,7 +4,7 @@ import subprocess
 
 def install_local(dep_path):
     subprocess.check_call(["pip", "install", "-e", dep_path])
-    
+
 def get_requirements():
    subprocess.check_call(["pip", "install", "-r", "requirements.txt"])
 
@@ -18,7 +18,7 @@ setup(name="flowpilot",
                                         "calibrationd=selfdrive.calibration.calibrationd:main",
                                         "logmessaged=system.logmessaged:main",
                                         "keyvald=selfdrive.keyvald:main",
-                                        "pandad=selfdrive.boardd.pandad:run",
+                                        "pandad=selfdrive.pandad.pandad:run",
                                         #"uploader=selfdrive.loggerd.uploader:main",
                                         #"deleter=selfdrive.loggerd.deleter:main",
                                         #"statsd=selfdrive.statsd:main",

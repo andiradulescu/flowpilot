@@ -10,13 +10,13 @@ from cereal import car
 from common.params import Params
 from common.spinner import Spinner
 from common.timeout import Timeout
-from selfdrive.boardd.boardd import can_list_to_can_capnp
+from selfdrive.pandad.pandad import can_list_to_can_capnp
 from selfdrive.car import make_can_msg
 from system.hardware import TICI
 from selfdrive.test.helpers import phone_only, with_processes
 
 
-class TestBoardd(unittest.TestCase):
+class TestPandad(unittest.TestCase):
 
   @classmethod
   def setUpClass(cls):
@@ -31,10 +31,10 @@ class TestBoardd(unittest.TestCase):
   @phone_only
   @with_processes(['pandad'])
   def test_loopback(self):
-    # wait for boardd to init
+    # wait for pandad to init
     time.sleep(2)
 
-    with Timeout(60, "boardd didn't start"):
+    with Timeout(60, "pandad didn't start"):
       sm = messaging.SubMaster(['pandaStates'])
       while sm.rcv_frame['pandaStates'] < 1 and len(sm['pandaStates']) == 0:
         sm.update(1000)
@@ -43,7 +43,7 @@ class TestBoardd(unittest.TestCase):
     if TICI:
       self.assertGreater(num_pandas, 1, "connect another panda for multipanda tests")
 
-    # boardd blocks on CarVin and CarParams
+    # pandad blocks on CarVin and CarParams
     cp = car.CarParams.new_message()
 
     safety_config = car.CarParams.SafetyConfig.new_message()
@@ -61,7 +61,7 @@ class TestBoardd(unittest.TestCase):
 
     n = 200
     for i in range(n):
-      self.spinner.update(f"boardd loopback {i}/{n}")
+      self.spinner.update(f"pandad loopback {i}/{n}")
 
       sent_msgs = defaultdict(set)
       for _ in range(random.randrange(10)):

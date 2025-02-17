@@ -1,5 +1,5 @@
 # hard-forked from https://github.com/commaai/openpilot/tree/05b37552f3a38f914af41f44ccc7c633ad152a15/selfdrive/boardd/pandad.py
-# simple boardd wrapper that updates the panda first
+# simple pandad wrapper that updates the panda first
 import os
 import usb1
 import time
@@ -15,6 +15,8 @@ from system.swaglog import cloudlog
 
 from common.system import is_android, is_android_rooted
 
+from selfdrive.pandad.pandad_api_impl import can_list_to_can_capnp
+assert can_list_to_can_capnp
 
 def get_expected_signature(panda: Panda) -> bytes:
   try:
@@ -78,12 +80,12 @@ def panda_sort_cmp(a: Panda, b: Panda):
   return a.get_usb_serial() < b.get_usb_serial()
 
 def is_panda(usb_fd):
-  os.chdir(os.path.join(BASEDIR, "selfdrive/boardd"))
+  os.chdir(os.path.join(BASEDIR, "selfdrive/pandad"))
   try:
     ret = eval(subprocess.check_output(["termux-usb", "-r", "-e", "./ispanda", usb_fd], encoding='utf8').rstrip())
     return ret
   except Exception as e:
-    return False 
+    return False
 
 def main_android_no_root() -> NoReturn:
   # android termux-usb implementation.
@@ -92,12 +94,12 @@ def main_android_no_root() -> NoReturn:
   print("listing usb devices.. if this hangs here, restart termux.")
   while True:
     try:
-      panda_descriptors = [] 
+      panda_descriptors = []
       usb_fd_list = eval(subprocess.check_output(["termux-usb", "-l"], encoding='utf8').rstrip())
 
       for usb_fd in usb_fd_list:
         if is_panda(usb_fd):
-          panda_descriptors.append(usb_fd)      
+          panda_descriptors.append(usb_fd)
       if len(panda_descriptors) == 0:
         print("no panda found, retrying..")
         time.sleep(0.5)
@@ -108,11 +110,11 @@ def main_android_no_root() -> NoReturn:
     except Exception as e:
       cloudlog.exception("Panda USB exception while setting up: " + str(e))
       continue
-    
-    # run boardd with file descriptors as arguments
-    os.environ['MANAGER_DAEMON'] = 'boardd'
-    os.chdir(os.path.join(BASEDIR, "selfdrive/boardd"))
-    subprocess.run(["termux-usb", "-r", "-e", "./boardd", panda_descriptor], check=True)
+
+    # run pandad with file descriptors as arguments
+    os.environ['MANAGER_DAEMON'] = 'pandad'
+    os.chdir(os.path.join(BASEDIR, "selfdrive/pandad"))
+    subprocess.run(["termux-usb", "-r", "-e", "./pandad", panda_descriptor], check=True)
 
 def main() -> NoReturn:
   first_run = True
@@ -173,14 +175,14 @@ def main() -> NoReturn:
 
     first_run = False
 
-    # run boardd with all connected serials as arguments
-    os.environ['MANAGER_DAEMON'] = 'boardd'
-    os.chdir(os.path.join(BASEDIR, "selfdrive/boardd"))
-    subprocess.run(["./boardd", *panda_serials], check=True)
+    # run pandad with all connected serials as arguments
+    os.environ['MANAGER_DAEMON'] = 'pandad'
+    os.chdir(os.path.join(BASEDIR, "selfdrive/pandad"))
+    subprocess.run(["./pandad", *panda_serials], check=True)
 
 def run():
     if is_android() and not is_android_rooted():
-      main_android_no_root()    
+      main_android_no_root()
     else:
       main()
 

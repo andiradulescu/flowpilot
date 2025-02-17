@@ -11,7 +11,7 @@ from opendbc.can.packer import CANPacker
 TEST_DBC = os.path.abspath(os.path.join(os.path.dirname(__file__), "test.dbc"))
 
 
-# Python implementation so we don't have to depend on boardd
+# Python implementation so we don't have to depend on pandad
 def can_list_to_can_capnp(can_msgs, msgtype='can'):
   dat = log.Event.new_message()
   dat.init(msgtype, len(can_msgs))

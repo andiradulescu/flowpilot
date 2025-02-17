@@ -397,7 +397,7 @@ class Tici(HardwareBase):
 
     # *** CPU config ***
 
-    # offline big cluster, leave core 4 online for boardd
+    # offline big cluster, leave core 4 online for pandad
     for i in range(5, 8):
       val = "0" if powersave_enabled else "1"
       sudo_write(val, f"/sys/devices/system/cpu/cpu{i}/online")
