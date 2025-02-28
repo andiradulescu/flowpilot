@@ -80,6 +80,8 @@ def fingerprint(logcan, sendcan, num_pandas):
     fixed_fingerprint = params.get("Mycar")
     if fixed_fingerprint is not None:
       fixed_fingerprint = fixed_fingerprint.decode("utf-8")
+
+  cloudlog.info(f"Starting fingerprint process. Fixed fingerprint: {fixed_fingerprint}")
   ecu_rx_addrs = set()
 
   # just skip VIN to speed things up
@@ -96,6 +98,9 @@ def fingerprint(logcan, sendcan, num_pandas):
 
   finger = gen_empty_fingerprint()
   candidate_cars = {i: all_legacy_fingerprint_cars() for i in [0, 1]}  # attempt fingerprint on both bus 0 and 1
+
+  cloudlog.info(f"Initial candidate cars: {len(candidate_cars[0])} on bus 0, {len(candidate_cars[1])} on bus 1")
+
   frame = 0
   frame_fingerprint = 100  # 1s
   car_fingerprint = None
@@ -106,6 +111,9 @@ def fingerprint(logcan, sendcan, num_pandas):
 
   while not done:
     a = get_one_can(logcan)
+
+    if frame % 20 == 0:  # Log every 20 frames
+      cloudlog.debug(f"Fingerprint frame {frame}, candidates remaining - bus 0: {len(candidate_cars[0])}, bus 1: {len(candidate_cars[1])}")
 
     for can in a.can:
       # The fingerprint dict is generated for all buses, this way the car interface
@@ -118,7 +126,10 @@ def fingerprint(logcan, sendcan, num_pandas):
       for b in candidate_cars:
         # Ignore extended messages and VIN query response.
         if can.src == b and can.address < 0x800 and can.address not in (0x7df, 0x7e0, 0x7e8):
+          prev_candidates = len(candidate_cars[b])
           candidate_cars[b] = eliminate_incompatible_cars(can, candidate_cars[b])
+          if len(candidate_cars[b]) != prev_candidates:
+            cloudlog.debug(f"Bus {b}: candidates reduced from {prev_candidates} to {len(candidate_cars[b])} on frame {frame}")
 
     # if we only have one car choice and the time since we got our first
     # message has elapsed, exit
@@ -126,6 +137,7 @@ def fingerprint(logcan, sendcan, num_pandas):
       if len(candidate_cars[b]) == 1 and frame > frame_fingerprint:
         # fingerprint done
         car_fingerprint = candidate_cars[b][0]
+        cloudlog.info(f"Found matching car on bus {b}: {car_fingerprint}")
 
     # bail if no cars left or we've been waiting for more than 2s
     failed = (all(len(cc) == 0 for cc in candidate_cars.values()) and frame > frame_fingerprint) or frame > 200
@@ -133,6 +145,11 @@ def fingerprint(logcan, sendcan, num_pandas):
     done = failed or succeeded
 
     frame += 1
+
+  if failed:
+    cloudlog.warning("Fingerprinting failed. Final fingerprints collected:")
+    for src, addrs in finger.items():
+      cloudlog.warning(f"Bus {src}: {addrs}")
 
   exact_match = True
   source = car.CarParams.FingerprintSource.can
