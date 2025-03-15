@@ -35,8 +35,11 @@ import androidx.camera.lifecycle.ProcessCameraProvider;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import com.google.common.util.concurrent.ListenableFuture;
-import com.jiangdg.usbcamera.UVCCameraHelper;
-import com.serenegiant.usb.USBMonitor;
+
+import com.hsj.camera.UVCCamera;
+import com.hsj.camera.UVCCameraHelper;
+import com.hsj.camera.callback.ConnectCallback;
+import com.hsj.camera.callback.PreviewCallback;
 
 import messaging.ZMQPubHandler;
 import org.opencv.core.Core;
@@ -88,18 +91,6 @@ public class CameraManager implements SensorInterface {
     // UVC Camera support
     private UVCCameraHelper mUVCCameraHelper;
     private boolean isUVCCamera = false;
-    private USBMonitor mUSBMonitor;
-
-    public CameraSelector getCameraSelector(boolean  wide){
-        OnRoadScreen.CamSelected = Camera.UseCameraID;
-        if (wide || Camera.UseCameraID != 0) {
-            List<CameraInfo> availableCamerasInfo = cameraProvider.getAvailableCameraInfos();
-            return availableCamerasInfo.get(OnRoadScreen.CamSelected).getCameraSelector();
-        }
-
-        // return new CameraSelector.Builder().requireLensFacing(CameraSelector.LENS_FACING_BACK).build();
-        return new CameraSelector.Builder().requireLensFacing(CameraSelector.LENS_FACING_EXTERNAL).build();
-    }
 
     public CameraManager(Context context, int cameraType){
         msgFrameData = new MsgFrameData(cameraType);
@@ -126,23 +117,22 @@ public class CameraManager implements SensorInterface {
         ph = new ZMQPubHandler();
         ph.createPublishers(Arrays.asList(frameDataTopic, frameBufferTopic));
 
-        // Initialize UVC camera support
+        // Initialize UVC camera helper
         initUVCCamera();
     }
 
     private void initUVCCamera() {
-        mUVCCameraHelper = UVCCameraHelper.getInstance();
-        mUVCCameraHelper.setDefaultFrameFormat(UVCCameraHelper.FRAME_FORMAT_YUYV);
-        mUVCCameraHelper.initUSBMonitor(context, new UVCCameraHelper.OnMyDevConnectListener() {
+        mUVCCameraHelper = new UVCCameraHelper();
+        mUVCCameraHelper.initUSBMonitor(context, new ConnectCallback() {
             @Override
-            public void onAttachDev(UsbDevice device) {
+            public void onAttached(UsbDevice device) {
                 if (!isUVCCamera) {
                     mUVCCameraHelper.requestPermission(device);
                 }
             }
 
             @Override
-            public void onDettachDev(UsbDevice device) {
+            public void onDetached(UsbDevice device) {
                 if (isUVCCamera) {
                     isUVCCamera = false;
                     // Switch back to internal camera
@@ -151,41 +141,49 @@ public class CameraManager implements SensorInterface {
             }
 
             @Override
-            public void onConnectDev(UsbDevice device, boolean isConnected) {
-                if (isConnected) {
-                    isUVCCamera = true;
-                    mUVCCameraHelper.updateResolution(W, H);
-                }
+            public void onConnected(UsbDevice device) {
+                Log.d(TAG, "UVC camera connected");
+                isUVCCamera = true;
+                
+                // Configure camera
+                mUVCCameraHelper.setPreviewResolution(W, H);
+                mUVCCameraHelper.setPreviewFormat(UVCCamera.PIXEL_FORMAT_YUYV);
+                
+                // Start preview with callback
+                mUVCCameraHelper.startPreview(new PreviewCallback() {
+                    @Override
+                    public void onPreviewFrame(byte[] data) {
+                        if (data != null) {
+                            long startTimestamp = System.currentTimeMillis();
+                            
+                            // Convert YUYV to YUV420
+                            ByteBuffer.wrap(data).get(yuvBuffer.array());
+                            
+                            msgFrameData.frameData.setFrameId(frameID);
+
+                            ModelExecutor.instance.ExecuteModel(
+                                    msgFrameData.frameData.asReader(),
+                                    msgFrameBuffer.frameBuffer.asReader(),
+                                    startTimestamp);
+
+                            ph.publishBuffer(frameDataTopic, msgFrameData.serialize(true));
+                            ph.publishBuffer(frameBufferTopic, msgFrameBuffer.serialize(true));
+
+                            frameID += 1;
+                        }
+                    }
+                });
             }
 
             @Override
-            public void onDisConnectDev(UsbDevice device) {
+            public void onDisconnected(UsbDevice device) {
+                Log.d(TAG, "UVC camera disconnected");
                 isUVCCamera = false;
             }
-        });
 
-        // Set preview callback
-        mUVCCameraHelper.setPreviewCallback(new UVCCameraHelper.OnPreviewFrameListener() {
             @Override
-            public void onPreviewFrame(byte[] data) {
-                if (data != null) {
-                    long startTimestamp = System.currentTimeMillis();
-                    
-                    // Convert YUYV to YUV420
-                    ByteBuffer.wrap(data).get(yuvBuffer.array());
-                    
-                    msgFrameData.frameData.setFrameId(frameID);
-
-                    ModelExecutor.instance.ExecuteModel(
-                            msgFrameData.frameData.asReader(),
-                            msgFrameBuffer.frameBuffer.asReader(),
-                            startTimestamp);
-
-                    ph.publishBuffer(frameDataTopic, msgFrameData.serialize(true));
-                    ph.publishBuffer(frameBufferTopic, msgFrameBuffer.serialize(true));
-
-                    frameID += 1;
-                }
+            public void onCanceled(UsbDevice device) {
+                Log.d(TAG, "UVC camera permission canceled");
             }
         });
     }
@@ -397,6 +395,7 @@ public class CameraManager implements SensorInterface {
         if (isUVCCamera) {
             if (mUVCCameraHelper != null) {
                 mUVCCameraHelper.stopPreview();
+                mUVCCameraHelper.release();
             }
         } else {
             cameraProvider.unbindAll();
@@ -411,5 +410,14 @@ public class CameraManager implements SensorInterface {
             mUVCCameraHelper.release();
         }
         ph.releaseAll();
+    }
+
+    public CameraSelector getCameraSelector(boolean wide){
+        OnRoadScreen.CamSelected = Camera.UseCameraID;
+        if (wide || Camera.UseCameraID != 0) {
+            List<CameraInfo> availableCamerasInfo = cameraProvider.getAvailableCameraInfos();
+            return availableCamerasInfo.get(OnRoadScreen.CamSelected).getCameraSelector();
+        }
+        return new CameraSelector.Builder().requireLensFacing(CameraSelector.LENS_FACING_EXTERNAL).build();
     }
 }

@@ -64,6 +64,7 @@ android {
 repositories {
     google()
     mavenCentral()
+    maven { url 'https://jitpack.io' }
     flatDir {
         dirs 'libs'
     }
@@ -131,8 +132,7 @@ dependencies {
 
     natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-arm64-v8a"
     natives "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-arm64-v8a"
-    implementation 'com.github.jiangdongguo:AndroidUSBCamera:2.3.6'
-    implementation 'com.serenegiant:common:8.11.6'
+    implementation project(':android:uvc_camera:sdk_uvc_camera')
 }
 
 // Called every time gradle gets executed, takes the native dependencies of

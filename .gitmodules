@@ -21,3 +21,6 @@
 [submodule "third_party/eigen3"]
 	path = third_party/eigen3
 	url = https://gitlab.com/libeigen/eigen.git
+[submodule "android/uvc_camera"]
+	path = android/uvc_camera
+	url = https://github.com/shengjunhu/android_camera_uvc
