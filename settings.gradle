@@ -18,3 +18,4 @@ project(':common').projectDir = file('common')
 include ':hardware'
 project(':hardware').projectDir = file('system/hardware')
 include ':android:uvc_camera:sdk_uvc_camera'
+project(':android:uvc_camera:sdk_uvc_camera').projectDir = file('android/uvc_camera/sdk_uvc_camera')
